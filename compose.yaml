@@ -1,0 +1,47 @@
+name: my-karaoke-party
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?}
+      POSTGRES_DB: karaoke
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "karaoke"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+    depends_on:
+      redis:
+        condition: service_started
+      db:
+        condition: service_healthy
+    volumes:
+      - rooms:/app/.partykit
+    ports:
+      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:1999:1999"
+    environment:
+      DATABASE_URL: postgresql://postgres:${PG_PASSWORD}@db:5432/karaoke
+      DATABASE_URL_NON_POOLING: postgresql://postgres:${PG_PASSWORD}@db:5432/karaoke
+      NEXT_PUBLIC_PARTYKIT_URL: http://127.0.0.1:1999
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-unconfigured}
+      REDIS_URL: redis://redis:6379
+      NEXT_TELEMETRY_DISABLED: "1"
+    command: ["sh", "-ec", "pnpm db:push && (pnpm exec partykit dev --port 1999 --disable-request-cf-fetch & exec pnpm dev -H 0.0.0.0)"]
+volumes:
+  rooms:
+  data:

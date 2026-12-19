@@ -22,6 +22,8 @@ export function extractYouTubeVideoId(input: string) {
 
   let videoId: string | null | undefined = null;
 
+  const short=input.match(/youtube\.com\/(?:shorts|embed|live)\/([a-zA-Z0-9_-]{11})/);
+  if(short)return short[1]??null;
   if (fullUrlPattern.test(input)) {
     const match = input.match(fullUrlPattern);
     videoId = match ? match[1] : null;
@@ -32,5 +34,5 @@ export function extractYouTubeVideoId(input: string) {
     videoId = input;
   }
 
-  return videoId;
+  return videoId && videoIdPattern.test(videoId) ? videoId : null;
 }

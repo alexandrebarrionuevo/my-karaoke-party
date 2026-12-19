@@ -4,7 +4,7 @@ type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement>;
 
 export function ButtonHoverGradient(props: ButtonProps) {
   return (
-    <button
+    <button {...props}
       className={cn(
         "group relative inline-flex items-center justify-center overflow-hidden rounded-md p-0.5 font-bold shadow-lg active:inset-y-px",
         props.className,

@@ -24,13 +24,13 @@ const canvasStyles = {
 //   visible: { opacity: 1, y: 0 },
 // };
 
-export function CreateParty() {
+export function CreateParty({source,initial=""}:{source?:string;initial?:string}) {
   const router = useRouter();
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initial);
 
   const createParty = api.party.create.useMutation({
     onSuccess: (party) => {
-      fire(); // Trigger the confetti animation
+      localStorage.setItem("tv:"+party.hash,party.token);fire(); // Trigger the confetti animation
 
       // Redirect to the party page
       setTimeout(() => {
@@ -80,17 +80,17 @@ export function CreateParty() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          createParty.mutate({ name });
+          createParty.mutate({name,source});
         }}
         className="flex flex-col gap-2"
       >
         <Input
           name="name"
           type="text"
-          placeholder="My Awesome Party..."
+          placeholder="Nome da festa"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          minLength={3}
+          maxLength={64} minLength={3}
           required
           autoComplete="off"
           className="text-lg"
@@ -109,8 +109,8 @@ export function CreateParty() {
           <ChevronRight className="ml-1 size-3 transition-transform duration-300 ease-in-out group-hover:translate-x-0.5" />
         </AnimatedGradientText> */}
 
-        <ButtonHoverGradient type="submit" disabled={createParty.isPending}>
-          {createParty.isPending ? "Creating..." : "Start Party 🎉"}
+        {createParty.isError&&<p>Não foi possível criar a festa. Tente novamente.</p>}<ButtonHoverGradient type="submit" disabled={createParty.isPending}>
+          {createParty.isPending ? "Criando…" : "Criar festa 🎉"}
         </ButtonHoverGradient>
 
         {/* <ShimmerButton className="shadow-2xl">

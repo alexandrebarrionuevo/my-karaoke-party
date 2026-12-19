@@ -1,147 +1,46 @@
 "use client";
-
-import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { useLocalStorage } from "@mantine/hooks";
-import logo from "~/assets/my-karaoke-party-logo.png";
-import { z } from "zod";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-} from "~/components/ui/ui/form";
-import { Input } from "~/components/ui/ui/input";
-import { ButtonHoverGradient } from "~/components/ui/ui/button-hover-gradient";
-import { useEffect } from "react";
-
-const formSchema = z.object({
-  partyCode: z.string().min(8),
-  name: z.string().min(2).max(20),
-});
-
+import { useState, useEffect } from "react";
+import Link from "next/link";
 export default function JoinScene({ partyHash }: { partyHash?: string }) {
-  const router = useRouter();
-
-  const [name, setName] = useLocalStorage({
-    key: "name",
-    defaultValue: "",
-  });
-
-  // 1. Define your form.
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      partyCode: partyHash,
-      name: name,
-    },
-  });
-
-  // 2. Define a submit handler.
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    // Do something with the form values.
-    // ✅ This will be type-safe and validated.
-    console.log(values);
-
-    setName(values.name);
-
-    router.push(`/party/${partyHash}`);
-  }
-
+  const [name, setName] = useState("");
   useEffect(() => {
-    form.setValue("name", name);
-  }, [name, form]);
-
+    setName(localStorage.getItem("karaoke-name") ?? "");
+  }, []);
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center text-white">
-      <div className="hero min-h-screen bg-base-200">
-        <div className="hero-content text-center">
-          <div className="max-w-xl p-5">
-            <Image
-              src={logo}
-              width={666}
-              height={375}
-              alt="My Karaoke Party logo"
-              priority={true}
-              placeholder="blur"
-            />
-            <h1 className="text-outline text-4xl font-bold">Join a Party!</h1>
-            <p className="py-6">
-              Join a party by entering the party code and your name.
-            </p>
-
-            <Form {...form}>
-              <form
-                onSubmit={form.handleSubmit(onSubmit)}
-                className="flex flex-col space-y-4 text-left"
-              >
-                <FormField
-                  control={form.control}
-                  name="partyCode"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Code</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Enter the party code..."
-                          className="input input-bordered w-full"
-                          {...field}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Name</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Enter your name..."
-                          className="input input-bordered w-full"
-                          autoFocus
-                          minLength={3}
-                          maxLength={20}
-                          required
-                          {...field}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-
-                <ButtonHoverGradient
-                  type="submit"
-                  disabled={form.formState.isSubmitting}
-                >
-                  {form.formState.isSubmitting ? "Joining..." : "Join Party 🎉"}
-                </ButtonHoverGradient>
-              </form>
-            </Form>
-          </div>
-        </div>
-      </div>
-
-      {/* <div className="container flex flex-col items-center justify-center gap-12 px-4 py-16 ">
-        <Image
-          src={logo}
-          width={666}
-          height={375}
-          alt="My Karaoke Party logo"
-          priority={true}
-          placeholder="blur"
-        />
-
-        <h1>Join Party!</h1>
-
-
-      </div> */}
+    <main className="k-home">
+      <form
+        className="k-card grid w-full max-w-sm gap-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const code = String(new FormData(e.currentTarget).get("code")).trim();
+          if (!name.trim()) return;
+          localStorage.setItem("karaoke-name", name.trim());
+          location.assign("/party/" + encodeURIComponent(code) + location.hash);
+        }}
+      >
+        <h1 className="text-2xl font-bold">Entrar na festa</h1>
+        <label>
+          Código da festa
+          <input
+            name="code"
+            required
+            pattern="[a-zA-Z0-9]{6,32}"
+            defaultValue={partyHash}
+          />
+        </label>
+        <label>
+          Seu nome
+          <input
+            required
+            maxLength={28}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Como quer aparecer na fila?"
+          />
+        </label>
+        <button className="k-btn primary">Entrar</button>
+      </form>
+      <Link href="/">Voltar ao início</Link>
     </main>
   );
 }

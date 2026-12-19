@@ -1,157 +1,91 @@
+"use client";
 import { useState } from "react";
-import { api } from "~/trpc/react";
-import { Plus, Search, Check, Loader2, Frown } from "lucide-react";
-import type { KaraokeParty } from "party";
-import { PreviewPlayer } from "./preview-player";
-import { removeBracketedContent } from "~/utils/string";
 import { decode } from "html-entities";
-import { Input } from "./ui/ui/input";
-import { Button } from "./ui/ui/button";
-import { Skeleton } from "./ui/ui/skeleton";
-import { Alert, AlertDescription, AlertTitle } from "./ui/ui/alert";
+import { Search, Plus, Check } from "lucide-react";
+import { toast } from "sonner";
+import { api } from "~/trpc/react";
+import type { VideoInPlaylist } from "party";
 
-type Props = {
-  onVideoAdded: (videoId: string, title: string, coverUrl: string) => void;
-  playlist: KaraokeParty["playlist"];
-};
-
-export function SongSearch({ onVideoAdded, playlist }: Props) {
-  const [videoInputValue, setVideoInputValue] = useState("");
-  const [canFetch, setCanFetch] = useState(false);
-
-  const { data, isError, refetch, isLoading, isFetched } =
-    api.youtube.search.useQuery(
-      {
-        keyword: `${videoInputValue} karaoke`,
-      },
-      { refetchOnWindowFocus: false, enabled: false, retry: false },
-    );
-
-  // const [canPlayVideos, setCanPlayVideos] = useState<string[]>([]);
-
+export function SongSearch({
+  room,
+  token,
+  queue,
+}: {
+  room: string;
+  token: string;
+  queue: VideoInPlaylist[];
+}) {
+  const [keyword, set] = useState("");
+  const search = api.youtube.search.useMutation({ retry: false });
+  const add = api.youtube.add.useMutation({
+    retry: false,
+    onSuccess: () => toast.success("Música adicionada à fila!"),
+    onError: (e) => toast.error(e.message),
+  });
   return (
-    <form
-      onSubmit={async (e) => {
-        e.preventDefault();
-        await refetch();
-        setCanFetch(false);
-      }}
-    >
-      <div className="flex w-full items-center space-x-2">
-        <Input
-          type="text"
-          name="video-url"
-          placeholder="Enter artist and/or song name..."
-          className="w-full"
-          value={videoInputValue}
-          onChange={(e) => {
-            setVideoInputValue(e.target.value);
-            setCanFetch(e.target.value.length >= 3);
-          }}
+    <section className="k-card">
+      <h2>Pedir música</h2>
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!search.isPending) search.mutate({ room, token, keyword });
+        }}
+      >
+        <input
+          type="search"
+          aria-label="Buscar música ou link"
+          placeholder="Artista, música ou link do YouTube"
           required
-          minLength={3}
-          autoComplete="off"
+          minLength={2}
+          maxLength={300}
+          value={keyword}
+          onChange={(e) => set(e.target.value)}
         />
-        <Button type="submit" disabled={isLoading || !canFetch}>
-          {isLoading ? (
-            <Loader2 className="mx-1 h-6 w-6 animate-spin" />
-          ) : (
-            <Search className="mx-1 h-6 w-6" />
-          )}
-        </Button>
-      </div>
-
-      {isError && (
-        <Alert variant={"destructive"} className="mt-4 bg-red-500 text-white">
-          <Frown className="h-4 w-4" color="white" />
-          <AlertTitle>Error!</AlertTitle>
-          <AlertDescription>
-            There was an unexpected error while searching for karaoke videos.
-            Try again later.
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {isFetched && !isError && !data?.length && (
-        <Alert className="mt-4">
-          <Frown className="h-4 w-4" />
-          <AlertTitle>Nothing found!</AlertTitle>
-          <AlertDescription>
-            No karaoke videos found for {videoInputValue}
-          </AlertDescription>
-        </Alert>
-      )}
-
-      {isLoading && (
-        <div className="my-5 flex flex-col space-y-5 overflow-hidden">
-          <Skeleton className="h-48 w-full rounded-xl" />
-
-          <Skeleton className="h-48 w-full rounded-xl" />
-
-          <Skeleton className="h-48 w-full rounded-xl" />
-
-          <Skeleton className="h-48 w-full rounded-xl" />
-
-          <Skeleton className="h-48 w-full rounded-xl" />
-        </div>
-      )}
-
-      {data && (
-        <div className="my-5 flex flex-col space-y-5 overflow-hidden">
-          {data.map((video) => {
-            const alreadyAdded = !!playlist.find(
-              (v) => v.id === video.id.videoId && !v.playedAt,
-            );
-
-            const title = decode(removeBracketedContent(video.snippet.title));
-
+        <button
+          className="k-btn primary"
+          aria-label="Buscar"
+          disabled={search.isPending}
+        >
+          <Search size={20} />
+        </button>
+      </form>
+      {search.isPending && <p role="status">Buscando…</p>}
+      {search.error && <p role="alert">{search.error.message}</p>}
+      {search.data?.length === 0 && <p>Nenhum vídeo encontrado.</p>}
+      {search.data && (
+        <div className="k-results">
+          {search.data.map((v) => {
+            const id = v.id.videoId,
+              has = queue.some((item) => item.id === id);
             return (
-              <div
-                key={video.id.videoId}
-                className={"relative h-48 overflow-hidden rounded-lg animate-in fade-in"}
-              >
-                <PreviewPlayer
-                  key={video.id.videoId}
-                  videoId={video.id.videoId}
-                  title={title}
-                  thumbnail={video.snippet.thumbnails.high.url}
+              <div className="k-row" key={id}>
+                <span
+                  className="k-cover"
+                  style={{
+                    backgroundImage:
+                      "url(https://i.ytimg.com/vi/" + id + "/mqdefault.jpg)",
+                  }}
                 />
-                <div className="absolute inset-0 z-10 rounded-lg bg-black opacity-50" />
-
-                <div className="absolute top-0 z-30 w-full rounded-lg opacity-100">
-                  <p className="bg-black bg-opacity-70 p-3 text-xl font-bold text-white">
-                    {title}
-                  </p>
+                <div className="min-w-0 flex-1">
+                  <strong>{decode(v.snippet.title)}</strong>
+                  <small>{v.snippet.channelTitle}</small>
                 </div>
-
-                <div className="absolute bottom-3 right-3 z-30 opacity-100 w-full flex justify-between">
-                  <div>
-                    <p className="bg-black bg-opacity-70 p-2 pl-5 text-sm text-white">
-                      {video.snippet.channelTitle}
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant={"default"}
-                    size="icon"
-                    className="shadow-xl animate-in spin-in"
-                    disabled={alreadyAdded}
-                    onClick={() =>
-                      onVideoAdded(
-                        video.id.videoId,
-                        removeBracketedContent(video.snippet.title),
-                        video.snippet.thumbnails.high.url,
-                      )
-                    }
-                  >
-                    {alreadyAdded ? <Check stroke="pink" /> : <Plus />}
-                  </Button>
-                </div>
+                <button
+                  className="k-btn"
+                  disabled={has || add.isPending}
+                  aria-label={
+                    has ? "Já na fila" : "Adicionar " + v.snippet.title
+                  }
+                  onClick={() => add.mutate({ room, token, id })}
+                >
+                  {has ? <Check /> : <Plus />}
+                </button>
               </div>
             );
           })}
         </div>
       )}
-    </form>
+    </section>
   );
 }

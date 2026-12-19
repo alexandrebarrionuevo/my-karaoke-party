@@ -1,136 +1,70 @@
-import axios from "axios";
 import { env } from "~/env";
-
-interface Thumbnail {
-  url: string;
-  width: number;
-  height: number;
-}
-
-interface Thumbnails {
-  default: Thumbnail;
-  medium: Thumbnail;
-  high: Thumbnail;
-}
-
-interface SearchResultSnippet {
-  publishedAt: string;
-  channelId: string;
+import { cache } from "~/server/cache";
+import { TRPCError } from "@trpc/server";
+type Snippet = { title: string; channelTitle: string };
+type Video = {
+  id: string;
   title: string;
-  description: string;
-  thumbnails: Thumbnails;
   channelTitle: string;
-  liveBroadcastContent: string;
-  publishTime: string;
-}
-
-interface SearchResultItem {
-  kind: string;
-  etag: string;
-  id: {
-    kind: string;
-    videoId: string;
-  };
-  snippet: SearchResultSnippet;
-}
-
-interface YouTubeSearchResponse {
-  kind: string;
-  etag: string;
-  nextPageToken: string;
-  regionCode: string;
-  pageInfo: {
-    totalResults: number;
-    resultsPerPage: number;
-  };
-  items: SearchResultItem[];
-}
-
-class YouTubeDataAPI {
-  private apiKeys: string[];
-  private baseUrl = "https://www.googleapis.com/youtube/v3";
-
-  constructor(apiKeys: string[]) {
-    this.apiKeys = apiKeys;
+  seconds: number;
+};
+async function request<T>(endpoint: string, params: Record<string, string>) {
+  const url = new URL("https://www.googleapis.com/youtube/v3/" + endpoint);
+  url.search = new URLSearchParams(params).toString();
+  for (const key of env.YOUTUBE_API_KEY.split(",")) {
+    const r = await fetch(url, {
+      headers: { "X-Goog-Api-Key": key.trim() },
+      cache: "no-store",
+      signal: AbortSignal.timeout(12000),
+    });
+    if (r.ok) return ((await r.json()) as { items: T[] }).items;
   }
-
-  // async getVideoById(videoId: string): Promise<SearchResultItem> {
-  //   const response: AxiosResponse = await axios.get(`${this.baseUrl}/videos`, {
-  //     params: {
-  //       key: this.apiKey,
-  //       id: videoId,
-  //       part: "snippet",
-  //     },
-  //   });
-  //   return response.data.items[0];
-  // }
-
-  // async getVideoByUrl(videoUrl: string): Promise<SearchResultItem> {
-  //   const match = videoUrl.match(
-  //     /(?:youtu\.be\/|youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/,
-  //   );
-  //   const videoId = match && match[1];
-
-  //   if (!videoId) {
-  //     throw new Error("Invalid YouTube video URL");
-  //   }
-
-  //   return this.getVideoById(videoId);
-  // }
-
-  // async getVideoByTitle(
-  //   videoTitle: string,
-  // ): Promise<SearchResultItem | undefined> {
-  //   const response: AxiosResponse = await axios.get(`${this.baseUrl}/search`, {
-  //     params: {
-  //       key: this.apiKey,
-  //       q: videoTitle,
-  //       part: "snippet",
-  //       type: "video",
-  //     },
-  //   });
-  //   return response.data.items[0]; // Might return undefined if no match
-  // }
-
-  async searchVideo(query: string, maxResults = 10) {
-    let lastError: unknown;
-
-    for (const [index, apiKey] of this.apiKeys.entries()) {
-      try {
-        console.log(`Searching for "${query}" with API key #${index + 1}`);
-
-        const response = await axios.get<YouTubeSearchResponse>(
-          `${this.baseUrl}/search`,
-          {
-            params: {
-              key: apiKey,
-              part: "snippet",
-              type: "video",
-              q: query,
-              maxResults,
-            },
-          },
-        );
-
-        return response.data.items;
-      } catch (error) {
-        console.error(`Search for "${query}" with API key #${index + 1} failed: `, error);
-        lastError = error;
-        // Continue to next API key
-      }
-    }
-
-    // If we get here, all API keys failed
-    throw new Error(
-      `All YouTube API keys failed. Last error: ${lastError instanceof Error ? lastError.message : String(lastError)}`
+  throw new TRPCError({
+    code: "BAD_REQUEST",
+    message: "YouTube indisponível ou cota esgotada. Tente colar um link.",
+  });
+}
+const youtube = {
+  async searchVideo(q: string, maxResults: number) {
+    return request<{ id: { videoId: string }; snippet: Snippet }>("search", {
+      q,
+      part: "snippet",
+      type: "video",
+      videoEmbeddable: "true",
+      maxResults: String(maxResults),
+      fields: "items(id/videoId,snippet(title,channelTitle))",
+    });
+  },
+  async info(id: string, days: number) {
+    const key = "info:" + days + ":" + id;
+    const saved = await cache.get<Video>(key);
+    if (saved) return saved;
+    const [v] = await request<{
+      snippet: Snippet;
+      contentDetails: { duration: string };
+      status: { embeddable: boolean };
+    }>("videos", { id, part: "snippet,contentDetails,status" });
+    const d = v?.contentDetails.duration.match(
+      /^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/,
     );
-  }
-}
-
-export { YouTubeDataAPI };
-
-const apiKeys = env.YOUTUBE_API_KEY.split(",");
-
-const youtubeAPI = new YouTubeDataAPI(apiKeys);
-
-export default youtubeAPI;
+    const seconds =
+      Number(d?.[1] ?? 0) * 3600 +
+      Number(d?.[2] ?? 0) * 60 +
+      Number(d?.[3] ?? 0);
+    if (!v?.status.embeddable || !seconds)
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message:
+          "Vídeo indisponível, ao vivo ou com reprodução externa bloqueada.",
+      });
+    const video = {
+      id,
+      title: v.snippet.title,
+      channelTitle: v.snippet.channelTitle,
+      seconds,
+    };
+    await cache.set(key, video, days * 86400);
+    return video;
+  },
+};
+export default youtube;

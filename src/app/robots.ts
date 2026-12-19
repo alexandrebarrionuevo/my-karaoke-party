@@ -7,6 +7,6 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/party/", "/join/"],
     },
-    sitemap: "https://www.mykaraoke.party/sitemap.xml",
+    sitemap: "https://karaoke.dobra.dev.br/sitemap.xml",
   };
 }

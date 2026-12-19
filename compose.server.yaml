@@ -1,0 +1,61 @@
+name: karaoke
+services:
+  redis:
+    restart: unless-stopped
+    image: redis:7-alpine
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 2s
+      retries: 5
+  db:
+    restart: unless-stopped
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_PASSWORD: ${PG_PASSWORD:?}
+      POSTGRES_DB: karaoke
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "karaoke"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  party:
+    restart: unless-stopped
+    image: karaoke-web:local
+    init: true
+    volumes:
+      - rooms:/app/.partykit
+    ports:
+      - "127.0.0.1:3218:1999"
+    command: ["pnpm", "exec", "partykit", "dev", "--port", "1999", "--disable-request-cf-fetch"]
+  app:
+    restart: unless-stopped
+    image: karaoke-web:local
+    init: true
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    depends_on:
+      party:
+        condition: service_started
+      redis:
+        condition: service_started
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3217:3000"
+    environment:
+      DATABASE_URL: postgresql://postgres:${PG_PASSWORD}@db:5432/karaoke
+      DATABASE_URL_NON_POOLING: postgresql://postgres:${PG_PASSWORD}@db:5432/karaoke
+      NEXT_PUBLIC_PARTYKIT_URL: https://karaoke.dobra.dev.br
+      PARTYKIT_INTERNAL_URL: http://party:1999
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:?}
+      REDIS_URL: redis://redis:6379
+      NEXT_TELEMETRY_DISABLED: "1"
+    command: ["sh", "-ec", "pnpm exec prisma db push --skip-generate && exec pnpm start -H 0.0.0.0"]
+volumes:
+  rooms:
+  data:

@@ -1,146 +1,63 @@
 import Link from "next/link";
-
-export const metadata = {
-  title: "Terms of Service",
-};
-
-export default function TermsOfServicePage() {
+export const metadata = { title: "Termos de uso" };
+export default function Terms() {
   return (
-    <article className="container prose mx-auto p-6 lg:prose-xl bg-slate-100 sm:my-8 rounded-lg shadow-lg">
-      <h1>Terms of Service</h1>
-
-      <h2>Introduction</h2>
+    <article
+      lang="pt-BR"
+      className="container prose mx-auto rounded-lg bg-slate-100 p-6 shadow-lg lg:prose-xl sm:my-8"
+    >
+      <h1>Termos de uso</h1>
       <p>
-        Welcome to &quot;My Karaoke Party&quot;! These Terms of Service
-        (&quot;Terms&quot;) govern your use of our web application
-        (&quot;App&quot;) that allows users to search and play karaoke videos
-        from YouTube. By using our App, you agree to these Terms. If you do not
-        agree with these Terms, you may not use the App.
+        O My Karaoke Party permite buscar e reproduzir vídeos de karaokê do
+        YouTube. Ao usar o aplicativo, você aceita estes termos. Caso discorde,
+        interrompa o uso.
       </p>
-
-      <h2>Personal Use Only</h2>
-      <h3>Non-Commercial Use</h3>
+      <h2>Uso pessoal e privado</h2>
       <p>
-        &quot;My Karaoke Party&quot; is intended for personal use only. You
-        agree to use the App solely for private enjoyment, in a non-commercial
-        setting. This means:
+        Use o aplicativo apenas para diversão em casa ou em encontros privados,
+        sem fins comerciais. É proibido usá-lo em bares, restaurantes, clubes,
+        locais abertos ao público ou eventos que cobrem ingresso. Você não pode
+        cobrar nem receber compensação pelo uso do aplicativo ou pela
+        organização de eventos com ele. Também é proibido o uso profissional,
+        inclusive em serviços de karaokê e produção de eventos.
       </p>
-      <ul>
-        <li>
-          You may not use the App in any public place, such as bars,
-          restaurants, clubs, or any other venues where the public has access.
-        </li>
-        <li>
-          You may not charge any fee or receive any form of compensation for
-          allowing others to use the App or for organizing karaoke events using
-          the App.
-        </li>
-        <li>
-          The App must not be used in any professional setting, including but
-          not limited to commercial karaoke services, event hosting, or any
-          other profit-making activities.
-        </li>
-      </ul>
-
-      <h3>Private Locations</h3>
+      <h2>Direitos autorais e execução pública</h2>
       <p>
-        The App is designed for use in private spaces, such as homes or private
-        gatherings. You agree not to use the App in any location where the
-        public can attend or where a cover charge or any other form of payment
-        is required for entry.
+        Você é responsável por cumprir a legislação de direitos autorais e de
+        execução pública e por obter as licenças e permissões necessárias das
+        entidades competentes. O aplicativo não fornece essas licenças.
       </p>
-
-      <h2>Performing Rights and Licensing</h2>
-      <h3>Performing Rights</h3>
+      <h2>Responsabilidades</h2>
       <p>
-        You acknowledge that using karaoke tracks and performing publicly can
-        implicate performing rights, which are protected by law. By using the
-        App, you agree to comply with all applicable copyright and performing
-        rights laws.
+        Respeite as leis e os regulamentos aplicáveis. É proibido usar o
+        aplicativo para fins ilegais, prejudicar ou sobrecarregar o serviço,
+        interferir no uso de outras pessoas ou tentar acessar o aplicativo, os
+        servidores e os dados sem autorização.
       </p>
-      <ul>
-        <li>
-          You are responsible for ensuring that any public performance of music,
-          including karaoke, is properly licensed and that all necessary
-          permissions are obtained from the relevant performing rights
-          organizations (PROs).
-        </li>
-        <li>
-          &quot;My Karaoke Party&quot; does not provide any licenses or
-          permissions for public performances. You must independently obtain any
-          required licenses from PROs such as ASCAP, BMI, SESAC, or their
-          international equivalents.
-        </li>
-      </ul>
-
-      <h2>User Responsibilities</h2>
-      <h3>Compliance with Laws</h3>
+      <h2>Limitação de responsabilidade</h2>
       <p>
-        You agree to use the App in compliance with all applicable laws,
-        regulations, and guidelines, including but not limited to copyright laws
-        and public performance regulations.
+        O My Karaoke Party não se responsabiliza por usos ilegais ou não
+        autorizados. Você concorda em indenizar e isentar os criadores e
+        operadores de reivindicações, prejuízos e responsabilidades resultantes
+        de uso contrário a estes termos.
       </p>
-
-      <h3>Prohibited Conduct</h3>
-      <p>You agree not to:</p>
-      <ul>
-        <li>
-          Use the App for any unlawful purpose or in any manner that could harm,
-          disable, overburden, or impair the App.
-        </li>
-        <li>
-          Interfere with any other party&apos;s use and enjoyment of the App.
-        </li>
-        <li>
-          Attempt to gain unauthorized access to the App, its servers, or any
-          data associated with the App.
-        </li>
-      </ul>
-
-      <h2>Limitation of Liability</h2>
-      <h3>No Liability for Unauthorized Use</h3>
       <p>
-        &quot;My Karaoke Party&quot; is not responsible for any unauthorized or
-        illegal use of the App. You agree to indemnify and hold harmless the
-        App&apos;s creators and operators from any claims, damages, or
-        liabilities arising from your use of the App in violation of these
-        Terms.
+        O aplicativo é fornecido como está, sem garantias expressas ou
+        implícitas. Não há garantia de operação contínua, sem falhas ou livre de
+        componentes nocivos.
       </p>
-
-      <h3>Disclaimer of Warranties</h3>
+      <h2>Alterações</h2>
       <p>
-        The App is provided &quot;as is&quot; and &quot;as available&quot;
-        without any warranties of any kind, either express or implied. We do not
-        guarantee that the App will be uninterrupted, error-free, or free from
-        harmful components.
+        Os termos podem mudar a qualquer momento. As alterações entram em vigor
+        quando publicadas. Continuar usando o serviço depois disso significa
+        aceitar as mudanças.
       </p>
-
-      <h2>Changes to Terms</h2>
-      <h3>Modifications</h3>
+      <h2>Contato</h2>
       <p>
-        We reserve the right to modify these Terms at any time. Any changes will
-        be effective immediately upon posting the updated Terms on our website.
-        Your continued use of the App after any changes constitutes your
-        acceptance of the new Terms.
-      </p>
-
-      <h2>Contact Information</h2>
-      <p>
-        If you have any questions or concerns about these Terms or the App,
-        please contact us at{" "}
+        Dúvidas sobre os termos originais podem ser enviadas para{" "}
         <a href="mailto:hello@mykaraoke.party">hello@mykaraoke.party</a>.
       </p>
-
-      <p>
-        By using &quot;My Karaoke Party&quot;, you acknowledge that you have
-        read, understood, and agree to be bound by these Terms of Service.
-      </p>
-
-      <p>
-        <Link className="link link-secondary" href="/">
-          Back to Home
-        </Link>
-      </p>
+      <Link href="/">Voltar ao início</Link>
     </article>
   );
 }

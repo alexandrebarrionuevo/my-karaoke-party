@@ -12,7 +12,7 @@ import { Toaster } from "~/components/ui/ui/sonner";
 const APP_NAME = "My Karaoke Party";
 const APP_DEFAULT_TITLE = "My Karaoke Party";
 const APP_TITLE_TEMPLATE = "%s - My Karaoke Party";
-const APP_DESCRIPTION = "Host a karaoke party with your friends!";
+const APP_DESCRIPTION = "Cante com seus amigos e escolha músicas pelo celular.";
 
 const roboto_slab = Roboto_Slab({
   subsets: ["latin"],
@@ -72,7 +72,7 @@ export default function RootLayout({
 }) {
   return (
     <html
-      lang="en"
+      lang="pt-BR"
       data-theme="synthwave"
       className={`theme-custom ${roboto_slab.variable} ${roboto_mono.variable}`}
     >

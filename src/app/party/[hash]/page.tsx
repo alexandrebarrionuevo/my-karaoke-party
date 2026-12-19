@@ -28,11 +28,11 @@ export default async function PartyHashPage({ params }: Props) {
   const party = await api.party.getByHash({ hash: partyHash });
 
   if (!party) {
-    return <div>Party not found</div>;
+    return <div>Festa não encontrada</div>;
   }
 
   const req = await fetch(
-    `${env.NEXT_PUBLIC_PARTYKIT_URL}/party/${partyHash}`,
+    `${process.env.PARTYKIT_INTERNAL_URL ?? env.NEXT_PUBLIC_PARTYKIT_URL}/party/${partyHash}`,
     {
       method: "GET",
       next: {
@@ -45,7 +45,7 @@ export default async function PartyHashPage({ params }: Props) {
     if (req.status === 404) {
       notFound();
     } else {
-      throw new Error("Something went wrong.");
+      throw new Error("Não foi possível abrir a festa.");
     }
   }
 
